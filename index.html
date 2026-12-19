@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axac Animation: request penghuni, chat, dan kabar perumahan</title>
+<meta name="description" content="Kirim request jadi penghuni perumahan Axac, cek statusnya, dan ngobrol di chat global.">
+<link rel="icon" href="assets/pp/pp.webp" type="image/webp">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/config.js" defer></script>
+<script src="js/fx.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#views">Lompat ke isi</a>
+<header class="top">
+  <a class="brand" href="#request">
+    <img src="assets/pp/pp.webp" width="48" height="48" alt="Foto profil Axac">
+    <h1>Axac Animation</h1>
+  </a>
+  <nav aria-label="Menu utama">
+    <a href="#request" data-tab="request">Request</a>
+    <a href="#global" data-tab="global">Chat Global</a>
+    <a href="#admin" data-tab="admin">Chat Admin</a>
+  </nav>
+  <div class="tools">
+    <button class="tool" id="sfxBtn" type="button" aria-pressed="false">Suara: mati</button>
+    <button class="tool" id="musBtn" type="button" aria-pressed="false">Musik: mati</button>
+  </div>
+</header>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<main class="layout">
+  <aside class="stage" aria-label="Axac">
+    <p class="bubble" id="bubble" role="status"></p>
+    <img id="mascot" src="assets/axac/ngacung.webp" width="353" height="520" alt="Axac mengacungkan tangan" fetchpriority="high">
+  </aside>
+
+  <div id="views">
+    <p class="demo" id="demo" hidden>Mode lokal: request dan pesan cuma tersimpan di browser ini karena database belum disambungkan. Langkahnya ada di README.</p>
+
+    <section id="request" aria-labelledby="h-request">
+      <h2 id="h-request">Request penghuni</h2>
+      <p class="now" id="now"></p>
+      <form id="reqForm" class="sticker" novalidate>
+        <label for="rUser">Username TikTok</label>
+        <input id="rUser" name="username" maxlength="40" autocomplete="off" required placeholder="username kamu">
+        <label for="rChar">Nama karakter <span class="opt">(boleh kosong)</span></label>
+        <input id="rChar" name="char" maxlength="40" autocomplete="off" placeholder="nama yang mau dipakai">
+        <label for="rWish">Permintaan</label>
+        <textarea id="rWish" name="wish" maxlength="140" rows="3" required placeholder="contoh: rumah ada kolam, jadi dokter"></textarea>
+        <p class="err" id="rErr" role="alert"></p>
+        <button class="go" type="submit">Kirim request</button>
+      </form>
+
+      <h3>Cek status</h3>
+      <label for="cari" class="sr">Cari username</label>
+      <input id="cari" type="search" placeholder="cari username" autocomplete="off">
+      <p class="state" id="rState" role="status"></p>
+      <ul class="rows" id="rList"></ul>
+
+      <h3>Aturan perumahan</h3>
+      <dl class="rules">
+        <dt>Follow</dt><dd>Nambah rumah.</dd>
+        <dt>Komen</dt><dd>Nambah penghuni. Yang komen jadi penghuninya. Kalau cuma komen, dapat rumah biasa.</dd>
+        <dt>Like</dt><dd>Bikin hiburan di dekat rumah.</dd>
+        <dt>Share</dt><dd>Perumahan jadi ramai dan Axac senang.</dd>
+        <dt>Semuanya sekaligus</dt><dd>Rumah lebih besar dan mewah, lalu Axac kasih sambutan.</dd>
+        <dt>Minta kolam renang</dt><dd>Dapat rumah lebih besar dengan area kolam khusus.</dd>
+        <dt>Komen kamu belum masuk?</dt><dd>Komen lagi di video berikutnya.</dd>
+      </dl>
+    </section>
+
+    <section id="global" aria-labelledby="h-global" hidden>
+      <h2 id="h-global">Chat global</h2>
+      <p>Semua pengunjung bisa baca pesan di sini.</p>
+      <p class="state" id="gState" role="status"></p>
+      <ol class="chat" id="gList" aria-live="polite"></ol>
+      <form id="gForm" class="sticker" novalidate>
+        <label for="gName">Nama</label>
+        <input id="gName" maxlength="24" autocomplete="nickname" required placeholder="nama kamu">
+        <label for="gText">Pesan</label>
+        <textarea id="gText" maxlength="300" rows="2" required placeholder="tulis pesan"></textarea>
+        <p class="err" id="gErr" role="alert"></p>
+        <button class="go" type="submit">Kirim pesan</button>
+      </form>
+    </section>
+
+    <section id="admin" aria-labelledby="h-admin" hidden>
+      <h2 id="h-admin">Chat admin</h2>
+      <p>Pesan di sini tidak muncul di chat global. Balasan admin tampil di halaman ini, di browser yang sama.</p>
+      <p class="state" id="aState" role="status"></p>
+      <ol class="chat" id="aList" aria-live="polite"></ol>
+      <form id="aForm" class="sticker" novalidate>
+        <label for="aName">Nama</label>
+        <input id="aName" maxlength="24" autocomplete="nickname" required placeholder="nama kamu">
+        <label for="aText">Pesan untuk admin</label>
+        <textarea id="aText" maxlength="500" rows="3" required placeholder="tulis pesan"></textarea>
+        <p class="err" id="aErr" role="alert"></p>
+        <button class="go" type="submit">Kirim ke admin</button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer class="foot"><p>Karakter Axac. Request dan chat dicek manual oleh admin.</p></footer>
+</body>
+</html>
