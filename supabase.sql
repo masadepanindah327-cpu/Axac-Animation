@@ -1,3 +1,4 @@
+-- SUDAH dijalankan di proyek hogyqbfwrfnwhrvodqky. Disimpan di sini sebagai catatan; jangan jalankan dua kali.
 -- Jalankan sekali di Supabase: SQL Editor > New query > paste > Run.
 create table if not exists requests (
   id bigint generated always as identity primary key,
@@ -20,6 +21,11 @@ create table if not exists messages (
 alter table requests enable row level security;
 alter table messages enable row level security;
 
+-- Hak akses tabel untuk anon (RLS di bawah yang membatasi barisnya).
+grant usage on schema public to anon;
+grant select, insert on requests to anon;
+grant select, insert on messages to anon;
+
 -- Pengunjung (anon): baca semua request, kirim request baru berstatus 'menunggu'.
 create policy "baca request" on requests for select to anon using (true);
 create policy "kirim request" on requests for insert to anon
@@ -38,6 +44,14 @@ language sql security definer set search_path = public as $$
   where room = 'admin' and thread = t and char_length(t) = 24
   order by created_at asc limit 100
 $$;
+revoke all on function admin_thread(text) from public;
 grant execute on function admin_thread(text) to anon;
 -- Admin membaca dan membalas lewat Table Editor: tambah baris room='admin', thread=<kode>, is_admin=true.
 -- Mengubah status request: edit kolom status (menunggu / masuk / ditunda) dan video di Table Editor.
+
+-- ===== Tahap 2 (sudah dijalankan): akun username + password dan chat pribadi =====
+-- Tabel profiles (trigger on_auth_user_created), dm, fungsi is_admin(), username_free(), admin_inbox().
+-- Chat admin lama (messages.room='admin', admin_thread, kolom thread) dihapus.
+-- Aturan: penonton hanya membaca/mengirim di percakapannya sendiri; hanya profil dengan is_admin=true
+-- yang melihat semua percakapan dan membalas. Jadikan admin lewat SQL setelah daftar:
+--   update public.profiles set is_admin = true where username = 'axacown';

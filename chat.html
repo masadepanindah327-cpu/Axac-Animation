@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat pribadi dengan admin | Axac Animation</title>
+<meta name="description" content="Buat akun dengan username dan password, lalu chat pribadi dengan admin Axac.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js" defer></script>
+<script src="js/lib.js" defer></script>
+<script src="js/chars.js" defer></script>
+<script src="js/axac.js" defer></script>
+<script src="js/axac_poses.js" defer></script>
+<script src="js/config.js" defer></script>
+<script src="js/chat.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#app">Lompat ke isi</a>
+<header class="top">
+  <a class="brand" href="index.html">
+    <canvas id="avatar" width="96" height="96" role="img" aria-label="Foto profil Axac"></canvas>
+    <h1>Axac Animation</h1>
+  </a>
+  <nav aria-label="Menu utama"><a href="index.html">Kembali ke beranda</a></nav>
+</header>
+<main class="layout">
+  <aside class="stage" aria-label="Axac">
+    <p class="bubble" id="bubble" role="status"></p>
+    <canvas id="mascot" width="760" height="1130" role="img" aria-label="Axac"></canvas>
+  </aside>
+  <div id="app">
+    <h2>Chat pribadi</h2>
+    <p class="notice">Admin resmi cuma satu: <b>@axacown</b>. Akun lain yang ngaku admin itu palsu. Jangan kasih password lu ke siapa pun, termasuk admin.</p>
+    <p class="state" id="state" role="status"></p>
+
+    <section id="auth" hidden aria-label="Masuk atau daftar">
+      <div class="seg" role="group" aria-label="Pilih">
+        <button type="button" class="tool" id="tabIn" aria-pressed="true">Masuk</button>
+        <button type="button" class="tool" id="tabUp" aria-pressed="false">Daftar</button>
+      </div>
+      <form id="authForm" class="sticker" novalidate>
+        <label for="u">Username</label>
+        <input id="u" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="huruf kecil, angka, _">
+        <label for="p">Password</label>
+        <input id="p" type="password" minlength="8" autocomplete="current-password" required placeholder="minimal 8 karakter">
+        <p class="hint" id="hint">Lupa password? Kabari admin lewat komentar TikTok, nanti direset.</p>
+        <p class="err" id="err" role="alert"></p>
+        <button class="go" type="submit" id="submit">Masuk</button>
+      </form>
+    </section>
+
+    <section id="room" hidden aria-label="Ruang chat">
+      <div class="who-bar"><p id="who"></p><button type="button" class="tool" id="out">Keluar</button></div>
+      <div id="adminPane" hidden>
+        <h3>Inbox</h3>
+        <ul class="inbox" id="inbox"></ul>
+      </div>
+      <h3 id="convTitle">Percakapan dengan admin</h3>
+      <ol class="chat" id="list" aria-live="polite"></ol>
+      <form id="sendForm" class="sticker" novalidate>
+        <label for="msg" id="msgLabel">Pesan untuk admin</label>
+        <textarea id="msg" rows="2" maxlength="1000" required placeholder="tulis pesan"></textarea>
+        <p class="err" id="sErr" role="alert"></p>
+        <button class="go" type="submit">Kirim</button>
+      </form>
+    </section>
+  </div>
+</main>
+<footer class="foot"><p>Percakapan di sini hanya bisa dibaca oleh lu dan admin.</p></footer>
+</body>
+</html>

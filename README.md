@@ -4,7 +4,7 @@ Web statis (HTML, CSS, JS biasa) berisi tiga tab: Request penghuni, Chat Global,
 
 ## Pasang ke GitHub dan Vercel
 
-1. Buka repo `Axac-Animation` di GitHub, klik **Add file > Upload files**, lalu seret semua isi folder ini (`index.html`, `css`, `js`, `assets`, `supabase.sql`, `README.md`). Klik **Commit changes**.
+1. Buka repo `Axac-Animation` di GitHub, klik **Add file > Upload files**, lalu seret semua isi folder ini (`index.html`, `css`, `js`, `supabase.sql`, `README.md`). Klik **Commit changes**.
 2. Buka vercel.com, **Add New > Project**, pilih repo `Axac-Animation`, lalu **Deploy**. Framework pilih **Other**, kolom lain biarkan kosong.
 3. Setiap kali lu commit perubahan di GitHub, Vercel deploy ulang sendiri.
 
@@ -23,10 +23,9 @@ Tanpa langkah ini web jalan dalam mode lokal: data cuma tersimpan di browser mas
 - Balas chat admin: Table Editor > `messages`, tambah baris dengan `room` = `admin`, `thread` = kode dari pesan pengunjung tadi, `is_admin` = true. Panel admin yang lebih enak belum dibuat.
 - Moderasi chat global: hapus baris di `messages`.
 
-## Aset
+## Karakter
 
-- `assets/axac/`: 13 pose Axac (webp transparan). Tiga pose baru: `ngetik`, `pede`, `ngacung`. Sebelas lainnya dari paket asli.
-- `assets/pp/`: tiga foto profil. `assets/Poppins-Bold.ttf`: font label.
+Axac digambar langsung dari kode lewat engine canvas di `js/lib.js`, `js/chars.js`, `js/axac.js`, dan `js/axac_poses.js`, jadi tidak ada file gambar. Pose baru ditambah di `js/axac_poses.js` (tiga pose tambahan: `ngetik`, `pede`, `ngacung`), lalu dipanggil di `POSE` pada `js/app.js`. Font judul Poppins dimuat dari Google Fonts.
 
 ## Batas yang perlu lu tahu
 
