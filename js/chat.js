@@ -12,9 +12,9 @@
   const sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
   const DOMAIN = C.chatEmailDomain || 'axacchat.app';
   const emailOf = u => `${u}@${DOMAIN}`;
-  const RE = /^[a-z0-9_]{3,20}$/;
+  const RE = /^[a-z0-9_][a-z0-9_.]{0,22}[a-z0-9_]$/; // sama dengan aturan nama TikTok (huruf kecil)
 
-  let me = null, mode = 'in', target = null, targetName = '', timer = null, last = 0;
+  let me = null, mode = 'in', tool = 'inbox', target = null, targetName = '', timer = null, last = 0;
   const show = id => { for (const s of ['auth', 'room']) $('#' + s).hidden = s !== id; };
   const fmt = iso => new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -28,14 +28,14 @@
   $('#authForm').addEventListener('submit', async e => {
     e.preventDefault(); const err = $('#err'); err.textContent = '';
     const u = $('#u').value.trim().toLowerCase(), p = $('#p').value;
-    if (!RE.test(u)) { err.textContent = 'Username 3 sampai 20 karakter: huruf kecil, angka, atau _.'; return $('#u').focus(); }
+    if (!RE.test(u)) { err.textContent = 'Username 2 sampai 24 karakter: huruf kecil, angka, _ atau titik (bukan di awal atau akhir).'; return $('#u').focus(); }
     if (p.length < 8) { err.textContent = 'Password minimal 8 karakter.'; return $('#p').focus(); }
     const btn = $('#submit'); btn.disabled = true; btn.classList.add('busy');
     try {
       if (mode === 'up') {
         const free = await sb.rpc('username_free', { u });
         if (free.error) throw free.error;
-        if (!free.data) { err.textContent = 'Username itu sudah dipakai. Pilih yang lain.'; return; }
+        if (!free.data) { err.textContent = 'Username itu sudah dipakai atau dipesan. Pilih yang lain.'; return; }
         const r = await sb.auth.signUp({ email: emailOf(u), password: p, options: { data: { username: u } } });
         if (r.error) throw r.error;
         if (!r.data.session) { err.textContent = 'Akun dibuat, tapi login otomatis gagal. Coba masuk dengan username dan password tadi.'; return; }
@@ -55,19 +55,20 @@
     say('Memuat.');
     const { data: { user } } = await sb.auth.getUser();
     if (!user) { say(''); show('auth'); return mascot('out'); }
-    const r = await sb.from('profiles').select('username,is_admin').eq('id', user.id).limit(1);
+    const r = await sb.from('profiles').select('username,is_admin,role').eq('id', user.id).limit(1);
     if (r.error || !r.data.length) { say('Profil tidak ditemukan. Keluar lalu masuk lagi.'); return mascot('err'); }
     me = { id: user.id, ...r.data[0] }; say(''); show('room');
-    $('#who').textContent = `Masuk sebagai @${me.username}${me.is_admin ? ' (admin)' : ''}`;
+    $('#who').textContent = `Masuk sebagai @${me.username} (${me.role})`;
     $('#adminPane').hidden = !me.is_admin;
     target = me.is_admin ? null : me.id;
     $('#convTitle').textContent = me.is_admin ? 'Pilih percakapan di inbox' : 'Percakapan dengan admin';
-    $('#sendForm').hidden = !target;
+    $('#sendForm').hidden = !target; setTool('inbox');
     mascot(me.is_admin ? 'admin' : 'user'); await refresh();
     clearInterval(timer); timer = setInterval(() => { if (!document.hidden) refresh(); }, 6000);
   }
   async function refresh() {
     if (!me) return;
+    if (me.is_admin && tool !== 'inbox') return loadTool();
     if (me.is_admin) {
       const r = await sb.rpc('admin_inbox');
       if (!r.error) {
@@ -93,6 +94,58 @@
       li.append(h, el('p', 'body', x.body)); return li;
     }));
     if (stick) list.scrollTop = list.scrollHeight;
+  }
+  // ---------- alat admin ----------
+  const stamp = s => new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  function setTool(t) {
+    tool = t;
+    document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+    const inbox = t === 'inbox';
+    $('#inbox').hidden = !inbox; $('#conv').hidden = !inbox; $('#admList').hidden = inbox; $('#memCount').hidden = t !== 'mem';
+    $('#admList').replaceChildren(); say(''); if (me && me.is_admin) refresh();
+  }
+  document.querySelectorAll('[data-tool]').forEach(b => { b.onclick = () => setTool(b.dataset.tool); });
+  // tombol hapus dua langkah: klik pertama minta konfirmasi, klik kedua menghapus
+  function twoStep(label, run) {
+    const b = el('button', 'tool', label); b.type = 'button'; let armed = false;
+    b.onclick = async () => {
+      if (!armed) { armed = true; b.textContent = 'Yakin hapus?'; setTimeout(() => { armed = false; b.textContent = label; }, 3000); return; }
+      b.disabled = true; await run(); b.disabled = false;
+    };
+    return b;
+  }
+  async function loadTool() {
+    const list = $('#admList'); say('Memuat.');
+    if (tool === 'req') {
+      const r = await sb.from('requests').select('id,created_at,username,char_name,wish,status,video').order('created_at', { ascending: false }).limit(100);
+      if (r.error) return say('Gagal memuat request.');
+      say(r.data.length ? '' : 'Belum ada request masuk.');
+      list.replaceChildren(...r.data.map(x => {
+        const li = el('li', 'admrow'), top = el('p', 'top2'); top.append(el('b', '', '@' + x.username), el('span', 'who', stamp(x.created_at)));
+        li.append(top); if (x.char_name) li.append(el('p', 'who', 'Karakter: ' + x.char_name)); li.append(el('p', '', x.wish));
+        const sel = el('select'); sel.setAttribute('aria-label', 'Status @' + x.username);
+        for (const [v, t] of [['menunggu', 'Menunggu dicek'], ['masuk', 'Masuk video'], ['ditunda', 'Ditunda']]) { const o = el('option', '', t); o.value = v; o.selected = x.status === v; sel.append(o); }
+        const vid = el('input'); vid.value = x.video || ''; vid.placeholder = 'video, misal Bagian 4'; vid.maxLength = 40; vid.setAttribute('aria-label', 'Video untuk @' + x.username);
+        const save = el('button', 'tool', 'Simpan'); save.type = 'button';
+        save.onclick = async () => { save.disabled = true; const u = await sb.from('requests').update({ status: sel.value, video: vid.value.trim() || null }).eq('id', x.id); save.disabled = false; say(u.error ? 'Gagal menyimpan.' : 'Tersimpan untuk @' + x.username + '.'); };
+        const row = el('div', 'admact'); row.append(sel, vid, save, twoStep('Hapus', async () => { const d = await sb.from('requests').delete().eq('id', x.id); d.error ? say('Gagal menghapus.') : loadTool(); }));
+        li.append(row); return li;
+      }));
+    } else if (tool === 'glob') {
+      const r = await sb.from('messages').select('id,created_at,name,body,is_admin').eq('room', 'global').order('created_at', { ascending: false }).limit(40);
+      if (r.error) return say('Gagal memuat chat global.');
+      say(r.data.length ? '' : 'Chat global masih kosong.');
+      list.replaceChildren(...r.data.map(x => {
+        const li = el('li', 'admrow'), top = el('p', 'top2'); top.append(el('b', '', x.name + (x.is_admin ? ' (admin)' : '')), el('span', 'who', fmt(x.created_at)));
+        li.append(top, el('p', '', x.body), twoStep('Hapus', async () => { const d = await sb.from('messages').delete().eq('id', x.id); d.error ? say('Gagal menghapus.') : loadTool(); })); return li;
+      }));
+    } else if (tool === 'mem') {
+      const r = await sb.from('profiles').select('username,role,created_at').order('created_at', { ascending: false }).limit(200);
+      if (r.error) return say('Gagal memuat anggota.');
+      const adm = r.data.filter(x => x.role === 'admin').length; say('');
+      $('#memCount').textContent = `${r.data.length} akun: ${adm} admin, ${r.data.length - adm} member.`; $('#memCount').hidden = false;
+      list.replaceChildren(...r.data.map(x => { const li = el('li', 'admrow'), p = el('p', 'top2'); p.append(el('b', '', '@' + x.username), el('span', 'st', x.role), el('span', 'who', 'daftar ' + stamp(x.created_at))); li.append(p); return li; }));
+    }
   }
   $('#sendForm').addEventListener('submit', async e => {
     e.preventDefault(); const err = $('#sErr'); err.textContent = '';

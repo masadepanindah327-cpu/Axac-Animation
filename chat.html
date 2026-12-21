@@ -42,8 +42,8 @@
         <button type="button" class="tool" id="tabUp" aria-pressed="false">Daftar</button>
       </div>
       <form id="authForm" class="sticker" novalidate>
-        <label for="u">Username</label>
-        <input id="u" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="huruf kecil, angka, _">
+        <label for="u">Username (nama TikTok lu)</label>
+        <input id="u" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="sama dengan nama TikTok, tanpa @">
         <label for="p">Password</label>
         <input id="p" type="password" minlength="8" autocomplete="current-password" required placeholder="minimal 8 karakter">
         <p class="hint" id="hint">Lupa password? Kabari admin lewat komentar TikTok, nanti direset.</p>
@@ -55,17 +55,26 @@
     <section id="room" hidden aria-label="Ruang chat">
       <div class="who-bar"><p id="who"></p><button type="button" class="tool" id="out">Keluar</button></div>
       <div id="adminPane" hidden>
-        <h3>Inbox</h3>
+        <div class="seg" role="group" aria-label="Alat admin">
+          <button type="button" class="tool" data-tool="inbox" aria-pressed="true">Inbox</button>
+          <button type="button" class="tool" data-tool="req" aria-pressed="false">Request</button>
+          <button type="button" class="tool" data-tool="glob" aria-pressed="false">Chat global</button>
+          <button type="button" class="tool" data-tool="mem" aria-pressed="false">Anggota</button>
+        </div>
+        <ul class="rows adm" id="admList" hidden></ul>
+        <p id="memCount" class="state" hidden></p>
         <ul class="inbox" id="inbox"></ul>
       </div>
-      <h3 id="convTitle">Percakapan dengan admin</h3>
-      <ol class="chat" id="list" aria-live="polite"></ol>
-      <form id="sendForm" class="sticker" novalidate>
-        <label for="msg" id="msgLabel">Pesan untuk admin</label>
-        <textarea id="msg" rows="2" maxlength="1000" required placeholder="tulis pesan"></textarea>
-        <p class="err" id="sErr" role="alert"></p>
-        <button class="go" type="submit">Kirim</button>
-      </form>
+      <div id="conv">
+        <h3 id="convTitle">Percakapan dengan admin</h3>
+        <ol class="chat" id="list" aria-live="polite"></ol>
+        <form id="sendForm" class="sticker" novalidate>
+          <label for="msg" id="msgLabel">Pesan untuk admin</label>
+          <textarea id="msg" rows="2" maxlength="1000" required placeholder="tulis pesan"></textarea>
+          <p class="err" id="sErr" role="alert"></p>
+          <button class="go" type="submit">Kirim</button>
+        </form>
+      </div>
     </section>
   </div>
 </main>

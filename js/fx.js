@@ -5,17 +5,28 @@
   const $ = s => document.querySelector(s);
   const get = k => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
   const put = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* storage diblokir */ } };
-  let ac, bus, sfxOn = get('axac.sfx'), musOn = get('axac.mus');
+  let ac, bus, mus, noise, sfxOn = get('axac.sfx'), musOn = get('axac.mus');
 
-  function audio() {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); bus = ac.createGain(); bus.gain.value = .6; bus.connect(ac.destination); }
-    if (ac.state === 'suspended') ac.resume();
+  // Rantai keluaran: filter + kompresor supaya tidak pecah di speaker HP.
+  function chain(c) {
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = .01; comp.release.value = .2;
+    const sfx = c.createGain(); sfx.gain.value = .8; const m = c.createGain(); m.gain.value = 0;
+    sfx.connect(lp); m.connect(lp); lp.connect(comp); comp.connect(c.destination);
+    const n = c.createBuffer(1, c.sampleRate * .2, c.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return { sfx, mus: m, noise: n };
   }
-  function tone(f, t, d, type, v) {
-    const o = ac.createOscillator(), g = ac.createGain();
+  function audio() {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ({ sfx: bus, mus, noise } = chain(ac)); }
+    if (ac.state !== 'running') ac.resume();
+  }
+  // satu nada: attack singkat, lalu meluruh (tanpa klik)
+  function note(c, dest, f, t, d, type, v, a = .01) {
+    const o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + .02);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .05);
   }
   const SFX = {
     click: [[660, 0, .05]],
@@ -25,33 +36,84 @@
   };
   function sfx(n) {
     if (!sfxOn || !SFX[n]) return;
-    try { audio(); const t = ac.currentTime; for (const [f, o, d, ty] of SFX[n]) tone(f, t + o, d, ty || 'square', .07); } catch { /* audio tidak tersedia */ }
+    try { audio(); const t = ac.currentTime; for (const [f, o, d, ty] of SFX[n]) note(ac, bus, f, t + o, d, ty || 'square', .07); } catch { /* audio tidak tersedia */ }
   }
 
-  // Musik loop asli: akor C - F - G - Am, arpeggio ringan dan bass lembut.
-  const CH = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [57, 60, 64]], ARP = [0, 1, 2, 1, 0, 1, 2, 1], STEP = 60 / 96 / 2;
-  const hz = m => 440 * 2 ** ((m - 69) / 12);
-  let timer, next = 0, idx = 0;
-  function tick() {
-    while (next < ac.currentTime + .4) {
-      const c = CH[(idx >> 3) % 4], s = idx % 8;
-      tone(hz(c[ARP[s]] + 12), next, STEP * .9, 'triangle', .045);
-      if (s % 4 === 0) tone(hz(c[0] - 24), next, STEP * 3.5, 'sine', .09);
-      idx++; next += STEP;
+  // ---------- musik: loop asli 8 bar, akor C - Am - F - G, 88 BPM ----------
+  const STEP = 60 / 88 / 2, hz = m => 440 * 2 ** ((m - 69) / 12);
+  const PAD = [[60, 64, 67], [60, 64, 69], [60, 65, 69], [59, 62, 67]], ROOT = [48, 45, 41, 43];
+  const MEL = [
+    [76, 0, 79, 0, 81, 79, 0, 76], [76, 0, 74, 0, 72, 0, 74, 76], [81, 0, 79, 0, 76, 0, 79, 81], [79, 0, 76, 74, 76, 0, 74, 0],
+    [84, 0, 81, 79, 81, 0, 79, 76], [76, 79, 0, 81, 0, 79, 76, 0], [81, 0, 84, 0, 81, 79, 0, 76], [79, 0, 74, 0, 79, 0, 0, 0],
+  ];
+  function playStep(c, d, nz, idx, t0) {
+    const bar = (idx >> 3) % 8, s = idx % 8, ch = bar % 4, t = t0 + (s % 2 ? STEP * .1 : 0);
+    if (s === 0) for (const m of PAD[ch]) note(c, d, hz(m), t0, STEP * 7.4, 'sine', .03, .18);
+    if (s === 0) note(c, d, hz(ROOT[ch]), t0, STEP * 3.6, 'triangle', .13, .02);
+    if (s === 4) note(c, d, hz(ROOT[ch]), t0, STEP * 2.6, 'triangle', .1, .02);
+    if (s === 6 && bar % 2) note(c, d, hz(ROOT[ch] + 7), t0, STEP * 1.4, 'triangle', .07, .02);
+    if (s % 4 === 0) { // kick lembut
+      const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(140, t0); o.frequency.exponentialRampToValueAtTime(48, t0 + .1);
+      g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(.2, t0 + .005); g.gain.exponentialRampToValueAtTime(.0001, t0 + .22);
+      o.connect(g); g.connect(d); o.start(t0); o.stop(t0 + .25);
     }
+    if (s % 2) { // hi-hat tipis
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = nz; f.type = 'highpass'; f.frequency.value = 6000;
+      g.gain.setValueAtTime(.025, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05); src.connect(f); f.connect(g); g.connect(d); src.start(t); src.stop(t + .06);
+    }
+    if (s % 2 === 0) note(c, d, hz(PAD[ch][(s / 2) % 3] + 12), t, STEP * 1.6, 'triangle', .028, .005);
+    if (MEL[bar][s]) note(c, d, hz(MEL[bar][s]), t, STEP * 1.9, 'triangle', .06, .01);
+  }
+  let timer, next = 0, idx = 0;
+  function tick() { while (next < ac.currentTime + .4) { playStep(ac, mus, noise, idx, next); idx++; next += STEP; } }
+  function synth(on) {
+    clearInterval(timer);
+    try {
+      audio(); const now = ac.currentTime; mus.gain.cancelScheduledValues(now);
+      if (on) { idx = 0; next = now + .1; mus.gain.setTargetAtTime(1.4, now, .2); timer = setInterval(tick, 100); }
+      else { mus.gain.setTargetAtTime(0, now, .08); timer = 0; }
+    } catch { /* audio tidak tersedia */ }
+  }
+
+  // ---------- pemutar lagu: file lokal dulu (audio/), lalu server incompetech, lalu musik sintesis ----------
+  const BASE = 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/';
+  const TRACKS = ['Carefree', 'Cheery Monday', 'Happy Happy Game Show', 'Pixelland', 'Hyperfun', 'Monkeys Spinning Monkeys'];
+  let el, ti = 0, stage = 0, failed = 0, useSynth = false;
+  const ss = { get: () => { try { return JSON.parse(sessionStorage.getItem('axac.mp')) || {}; } catch { return {}; } }, set: v => { try { sessionStorage.setItem('axac.mp', JSON.stringify(v)); } catch { /* diblokir */ } } };
+  const srcOf = () => (stage ? BASE : 'audio/') + encodeURIComponent(TRACKS[ti]) + '.mp3';
+  function now(t) { const n = $('#nowp'); n.hidden = !t; n.textContent = t ? 'Memutar: ' + t + ' oleh Kevin MacLeod' : ''; }
+  function fallback() {
+    useSynth = true; now(''); synth(true);
+    toast('Lagu online gagal dimuat, memakai musik bawaan.', 'err');
+  }
+  function playTrack(resume) {
+    if (!el) {
+      el = new Audio(); el.preload = 'none'; el.volume = .6;
+      el.addEventListener('ended', () => { ti = (ti + 1) % TRACKS.length; stage = 0; playTrack(); });
+      el.addEventListener('timeupdate', () => { if (Math.abs(el.currentTime - (el._w || 0)) > 2) { el._w = el.currentTime; ss.set({ i: ti, t: el.currentTime }); } });
+      el.addEventListener('error', () => {
+        if (!stage) { stage = 1; el.src = srcOf(); el.play().catch(() => {}); return; }
+        if (++failed >= TRACKS.length) return fallback();
+        ti = (ti + 1) % TRACKS.length; stage = 0; playTrack();
+      });
+    }
+    const saved = ss.get(); if (resume && Number.isInteger(saved.i)) { ti = saved.i % TRACKS.length; }
+    el.src = srcOf();
+    if (resume && saved.t) el.addEventListener('loadedmetadata', () => { try { el.currentTime = saved.t; } catch { /* belum bisa seek */ } }, { once: true });
+    el.play().then(() => { failed = 0; now(TRACKS[ti]); }).catch(() => {});
   }
   function music(on) {
-    clearInterval(timer);
-    if (!on) return;
-    try { audio(); next = ac.currentTime + .05; timer = setInterval(tick, 120); } catch { /* audio tidak tersedia */ }
+    if (!on) { if (el) el.pause(); synth(false); useSynth = false; now(''); return; }
+    useSynth ? synth(true) : playTrack(true);
   }
+  $('#nextBtn').addEventListener('click', () => { if (!el || useSynth) return; ti = (ti + 1) % TRACKS.length; stage = 0; playTrack(); });
   document.addEventListener('visibilitychange', () => { if (ac && musOn) document.hidden ? ac.suspend() : ac.resume(); });
-  addEventListener('pointerdown', () => { if (musOn) music(true); }, { once: true });
+  addEventListener('pointerdown', () => { if (musOn && !(el && !el.paused) && !timer) music(true); }, { once: false });
 
   function paint() {
     const a = $('#sfxBtn'), b = $('#musBtn');
     a.textContent = 'Suara: ' + (sfxOn ? 'nyala' : 'mati'); a.setAttribute('aria-pressed', sfxOn);
-    b.textContent = 'Musik: ' + (musOn ? 'nyala' : 'mati'); b.setAttribute('aria-pressed', musOn);
+    b.textContent = 'Musik: ' + (musOn ? 'nyala' : 'mati'); b.setAttribute('aria-pressed', musOn); $('#nextBtn').hidden = !musOn;
   }
   $('#sfxBtn').addEventListener('click', () => { sfxOn = !sfxOn; put('axac.sfx', sfxOn); paint(); sfx('ok'); });
   $('#musBtn').addEventListener('click', () => { musOn = !musOn; put('axac.mus', musOn); paint(); music(musOn); });
@@ -107,5 +169,6 @@
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
     document.querySelectorAll('h3, .rules').forEach(el => { el.classList.add('reveal'); io.observe(el); });
   }
-  window.AXAC_FX = { sfx, toast, confetti };
+  window.AXAC_FX = { sfx, toast, confetti, _music: { chain, playStep, STEP } };
+  window.addEventListener('pagehide', () => { if (el && !el.paused) ss.set({ i: ti, t: el.currentTime }); });
 })();

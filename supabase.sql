@@ -55,3 +55,17 @@ grant execute on function admin_thread(text) to anon;
 -- Aturan: penonton hanya membaca/mengirim di percakapannya sendiri; hanya profil dengan is_admin=true
 -- yang melihat semua percakapan dan membalas. Jadikan admin lewat SQL setelah daftar:
 --   update public.profiles set is_admin = true where username = 'axacown';
+
+-- ===== Tahap 3 (sudah dijalankan): admin, peran member, alat admin =====
+-- axacown dijadikan admin. profiles.role dihitung otomatis: 'admin' atau 'member'.
+-- Username yang menyerupai admin (admin, owner, axac*admin/own, dll) dipesan lewat is_reserved_username().
+-- Admin boleh menghapus baris messages dan requests (moderasi) dan mengubah status/video request.
+
+-- ===== Tahap 4 (sudah dijalankan): wajib login untuk request dan chat global =====
+-- Username mengikuti pola nama TikTok: huruf kecil, angka, _ dan titik, 2-24 karakter (tidak diawali/diakhiri titik).
+-- requests dan messages punya kolom user_id. Trigger stamp_owner() mengisi user_id, username/name, dan is_admin
+-- dari akun yang login, jadi nama tidak bisa dipalsukan. Pengunjung tanpa login tidak bisa menulis.
+
+-- ===== Tahap 5 (sudah dijalankan): batas kirim dan kunci fungsi =====
+-- rate_limit() + trigger zz_rate_requests/zz_rate_messages/zz_rate_dm (admin dikecualikan).
+-- EXECUTE is_admin() dicabut dari anon; rls_auto_enable() dikunci dari anon dan authenticated.

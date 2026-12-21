@@ -1,39 +1,55 @@
 # Axac Animation
 
-Web statis (HTML, CSS, JS biasa) berisi tiga tab: Request penghuni, Chat Global, dan Chat Admin. Tidak ada proses build.
+Web statis (HTML, CSS, JS biasa) tanpa proses build. Halaman: `index.html` (Request, Chat Global, pintu Chat Admin) dan `chat.html` (daftar, masuk, chat pribadi, alat admin).
 
-## Pasang ke GitHub dan Vercel
+## Pasang
 
-1. Buka repo `Axac-Animation` di GitHub, klik **Add file > Upload files**, lalu seret semua isi folder ini (`index.html`, `css`, `js`, `supabase.sql`, `README.md`). Klik **Commit changes**.
-2. Buka vercel.com, **Add New > Project**, pilih repo `Axac-Animation`, lalu **Deploy**. Framework pilih **Other**, kolom lain biarkan kosong.
-3. Setiap kali lu commit perubahan di GitHub, Vercel deploy ulang sendiri.
+1. Upload semua isi folder ini ke repo GitHub (`index.html`, `chat.html`, `css`, `js`, `supabase.sql`, `README.md`).
+2. Di Vercel: **Add New > Project**, pilih repo, **Deploy**. Framework pilih **Other**. Setiap commit baru ke GitHub otomatis dideploy ulang.
 
-## Aktifkan database (supaya chat dan request dibaca semua orang)
+## Akun
 
-Tanpa langkah ini web jalan dalam mode lokal: data cuma tersimpan di browser masing-masing dan ada pemberitahuan di halaman.
+- Request dan chat global wajib login. Username akun dibuat sama dengan nama TikTok (huruf kecil, angka, `_` dan titik, 2 sampai 24 karakter). Nama di request dan chat diisi otomatis dari akun, tidak bisa dipalsukan.
+- Akun baru otomatis jadi **member**. Admin satu-satunya: `axacown`. Username yang menyerupai admin dipesan dan tidak bisa dipakai orang lain.
+- Di Supabase, **Authentication > Sign In / Providers > Email > Confirm email** harus mati. Login pakai username, jadi email di belakang layar hanya formalitas (`username@axacchat.app`).
+- Lupa password: admin mereset dari Supabase **Authentication > Users**.
+- Jadikan akun lain admin: `update public.profiles set is_admin = true where username = '...';`
 
-1. Buat akun dan project gratis di supabase.com.
-2. Buka **SQL Editor**, paste isi `supabase.sql`, klik **Run**.
-3. Buka **Project Settings > API**. Salin **Project URL** dan **anon public key** ke `js/config.js`, lalu commit.
+## Alat admin (login sebagai admin di `/chat.html`)
 
-## Sehari-hari
+- **Inbox**: lihat penonton yang chat, balas.
+- **Request**: ubah status (menunggu, masuk, ditunda), isi video, hapus.
+- **Chat global**: hapus pesan.
+- **Anggota**: jumlah akun, admin, member.
+- Teks status di tab Request: `statusText` dan `rilisText` di `js/config.js`.
 
-- Ubah teks status di tab Request: edit `statusText` dan `rilisText` di `js/config.js`.
-- Ubah status request: Supabase **Table Editor > requests**, edit kolom `status` (`menunggu`, `masuk`, `ditunda`) dan kolom `video` (misalnya `Bagian 4`).
-- Balas chat admin: Table Editor > `messages`, tambah baris dengan `room` = `admin`, `thread` = kode dari pesan pengunjung tadi, `is_admin` = true. Panel admin yang lebih enak belum dibuat.
-- Moderasi chat global: hapus baris di `messages`.
+## Perumahan di beranda
 
-## Karakter
+Canvas di bagian atas beranda (`js/scene.js`) menggambar satu rumah untuk tiap penghuni, datanya dari tabel `requests`. Status "masuk video" = rumah lebih besar dengan bendera. Permintaan yang menyebut "kolam" mendapat kolam renang. Kalau belum ada request, yang tampil lahan kosong.
 
-Axac digambar langsung dari kode lewat engine canvas di `js/lib.js`, `js/chars.js`, `js/axac.js`, dan `js/axac_poses.js`, jadi tidak ada file gambar. Pose baru ditambah di `js/axac_poses.js` (tiga pose tambahan: `ngetik`, `pede`, `ngacung`), lalu dipanggil di `POSE` pada `js/app.js`. Font judul Poppins dimuat dari Google Fonts.
+## Lagu
 
-## Batas yang perlu lu tahu
+- Pemutar di header memutar 6 lagu Kevin MacLeod (incompetech.com, lisensi Creative Commons Attribution 4.0). Kredit wajib ada dan sudah dicantumkan di footer.
+- Urutan sumber: file di folder `audio/` (lihat `audio/README.txt`), lalu langsung dari incompetech.com, lalu musik sintesis bawaan.
+- Taruh file MP3-nya di `audio/` kalau mau berat dan cepat: tiap lagu beberapa MB, dan file itu hanya diunduh saat pengunjung menyalakan musik.
 
-- Pembatas kirim 3 detik dan batas panjang pesan hanya di browser dan di aturan database. Belum ada perlindungan spam yang serius.
-- Kode chat admin tersimpan di browser pengunjung. Ganti HP atau hapus data browser berarti percakapan lamanya tidak terbuka lagi.
+## Keamanan
 
-## Suara, musik, animasi
+- `vercel.json` memasang header keamanan (CSP, anti-iframe, nosniff, HSTS). Kalau menambah layanan luar (font, skrip, lagu dari situs lain), tambahkan domainnya ke CSP di file itu.
+- Di Supabase: batas kirim di server (maks 3 pesan per 10 detik, 40 per 10 menit, 5 request per jam per akun, admin dikecualikan), kunci fungsi, dan aturan RLS. Detail di `supabase.sql`.
+- Yang hanya bisa diatur di dashboard Supabase: **Authentication > Attack Protection** (CAPTCHA untuk pendaftaran) dan **Password security** (blokir password bocor, butuh paket Pro).
 
-- Efek suara dan musik loop dibuat langsung di browser lewat WebAudio, jadi tidak ada file audio dan tidak ada masalah hak cipta. Default mati. Pengunjung menyalakannya lewat tombol **Suara** dan **Musik** di header.
-- Animasi: masuk bertahap, scroll reveal, transisi antar tab, huruf judul bergerak, skeleton loading, tombol loading, toast, ripple klik, confetti saat request terkirim, maskot memantul. Semua mati otomatis kalau perangkat memakai "kurangi gerakan".
-- Ubah durasi dan easing di token `--dur-s`, `--dur-m`, `--ease-out` di `css/style.css`.
+## Karakter, suara, animasi
+
+- Axac digambar dari kode lewat engine canvas (`js/lib.js`, `js/chars.js`, `js/axac.js`, `js/axac_poses.js`), tanpa file gambar. Pose baru ditambah di `js/axac_poses.js`.
+- Efek suara dan musik loop disintesis di browser (`js/fx.js`), default mati; pengunjung menyalakannya lewat tombol di header.
+- Animasi mati otomatis di perangkat yang memakai "kurangi gerakan".
+
+## Database
+
+`supabase.sql` adalah catatan semua perubahan yang sudah dijalankan di proyek Supabase. Jangan dijalankan dua kali.
+
+## Batas yang perlu diketahui
+
+- Username TikTok tidak diverifikasi: siapa cepat dia dapat. Kalau ada yang memakai nama orang lain, hapus atau ubah akunnya di Supabase **Authentication > Users**.
+- Pembatas kirim 3 detik hanya di browser. Belum ada perlindungan spam yang serius.

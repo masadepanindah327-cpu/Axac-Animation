@@ -52,7 +52,7 @@ p { margin: 0 0 .75rem; }
 label { display: block; font-weight: 700; margin: .75rem 0 .25rem; }
 label:first-child { margin-top: 0; }
 .opt { font-weight: 400; color: var(--muted); }
-input, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: 8px; padding: .55rem .7rem; min-height: 44px; }
+input, textarea, select { width: 100%; font: inherit; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: 8px; padding: .55rem .7rem; min-height: 44px; }
 input[type="search"] { background: #fff; }
 textarea { resize: vertical; }
 ::placeholder { color: var(--muted); opacity: 1; }
@@ -168,3 +168,35 @@ nav a, .go { position: relative; overflow: hidden; }
     @keyframes grow { to { transform: scaleX(1); } }
   }
 }
+
+/* ---------- alat admin ---------- */
+.seg { flex-wrap: wrap; }
+.seg .tool { flex: 1 1 6rem; max-width: none; }
+.admrow p { margin: .15rem 0 0; }
+.admact { display: grid; grid-template-columns: 1fr; gap: .5rem; margin-top: .6rem; }
+@media (min-width: 640px) { .admact { grid-template-columns: 11rem 1fr auto auto; align-items: center; } }
+[hidden] { display: none !important; }
+
+/* ---------- akun dan gerbang login ---------- */
+.gate { padding: 1rem; border: 3px dashed var(--ink); border-radius: 12px; background: #fff; margin: 1rem 0; }
+.gate p { margin: 0 0 .75rem; }
+.as { margin: 0 0 .5rem; font-weight: 700; color: var(--purple); }
+.acct { display: inline-grid; place-items: center; text-decoration: none; }
+
+/* ---------- hero perumahan, pemutar, kredit ---------- */
+.hero { position: relative; max-width: 72rem; margin: 0 auto; padding: 0 1rem 1rem; }
+.hero-in { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem 1rem; margin: .25rem 0 .75rem; }
+.kicker { flex-basis: 100%; margin: 0; font: 700 .8125rem var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--purple); }
+.hero h2 { margin: 0; }
+#sceneCount { margin: 0; font-weight: 600; }
+#scene { display: block; width: 100%; aspect-ratio: 1200 / 340; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(#a9dcf7, #dff2fa 62%, #f6f1e6); box-shadow: 6px 6px 0 var(--ink); touch-action: pan-y; }
+.tip { position: absolute; z-index: 5; margin: 0; padding: .35rem .6rem; max-width: 16rem; translate: -50% -100%; background: var(--ink); color: var(--cream); border-radius: 6px; font-size: .875rem; font-weight: 600; pointer-events: none; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 0; padding: 0; }
+.chips li { padding: .15rem .6rem; border: 2px solid var(--ink); border-radius: 6px; background: #fff; font-weight: 600; font-size: .875rem; }
+.chips li.in { background: var(--teal); }
+.nowp { max-width: 72rem; margin: 0 auto .25rem; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: var(--purple); }
+.credits { margin-top: .5rem; font-size: .875rem; }
+.credits summary { font-weight: 700; }
+.credits a { color: var(--purple); }
+@media (min-width: 640px) { .hero-in { margin-top: .5rem; } }
+nav a { white-space: nowrap; }

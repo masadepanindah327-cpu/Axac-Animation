@@ -11,10 +11,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/config.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js" defer></script>
 <script src="js/lib.js" defer></script>
 <script src="js/chars.js" defer></script>
 <script src="js/axac.js" defer></script>
 <script src="js/axac_poses.js" defer></script>
+<script src="js/scene.js" defer></script>
 <script src="js/fx.js" defer></script>
 <script src="js/app.js" defer></script>
 </head>
@@ -31,12 +33,26 @@
     <a href="#admin" data-tab="admin">Chat Admin</a>
   </nav>
   <div class="tools">
+    <a class="tool acct" id="acct" href="chat.html">Masuk / Daftar</a>
     <button class="tool" id="sfxBtn" type="button" aria-pressed="false">Suara: mati</button>
     <button class="tool" id="musBtn" type="button" aria-pressed="false">Musik: mati</button>
+    <button class="tool" id="nextBtn" type="button" hidden>Lagu berikutnya</button>
   </div>
 </header>
+<p class="nowp" id="nowp" role="status" hidden></p>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
+
+<section class="hero" aria-labelledby="h-hero">
+  <div class="hero-in">
+    <p class="kicker">Perumahan Axac</p>
+    <h2 id="h-hero">Satu rumah untuk tiap penghuni</h2>
+    <p id="sceneCount"></p>
+  </div>
+  <canvas id="scene" role="img" aria-label="Perumahan Axac"></canvas>
+  <p class="tip" id="tip" hidden></p>
+  <ul class="chips" id="chips" aria-label="Penghuni terbaru"></ul>
+</section>
 
 <main class="layout">
   <aside class="stage" aria-label="Axac">
@@ -45,14 +61,16 @@
   </aside>
 
   <div id="views">
-    <p class="demo" id="demo" hidden>Mode lokal: request dan pesan cuma tersimpan di browser ini karena database belum disambungkan. Langkahnya ada di README.</p>
 
     <section id="request" aria-labelledby="h-request">
       <h2 id="h-request">Request penghuni</h2>
       <p class="now" id="now"></p>
-      <form id="reqForm" class="sticker" novalidate>
-        <label for="rUser">Username TikTok</label>
-        <input id="rUser" name="username" maxlength="40" autocomplete="off" required placeholder="username kamu">
+      <div class="gate" id="rGate" hidden>
+        <p><b>Masuk dulu buat kirim request.</b> Buat akun dengan username yang sama dengan nama TikTok lu, tanpa @. Gratis.</p>
+        <a class="go linkbtn" href="chat.html">Masuk atau daftar</a>
+      </div>
+      <form id="reqForm" class="sticker" novalidate hidden>
+        <p class="as" id="rAs"></p>
         <label for="rChar">Nama karakter <span class="opt">(boleh kosong)</span></label>
         <input id="rChar" name="char" maxlength="40" autocomplete="off" placeholder="nama yang mau dipakai">
         <label for="rWish">Permintaan</label>
@@ -84,9 +102,12 @@
       <p>Semua pengunjung bisa baca pesan di sini.</p>
       <p class="state" id="gState" role="status"></p>
       <ol class="chat" id="gList" aria-live="polite"></ol>
-      <form id="gForm" class="sticker" novalidate>
-        <label for="gName">Nama</label>
-        <input id="gName" maxlength="24" autocomplete="nickname" required placeholder="nama kamu">
+      <div class="gate" id="gGate" hidden>
+        <p><b>Masuk dulu buat ikut chat.</b> Nama lu di chat otomatis pakai username akun lu.</p>
+        <a class="go linkbtn" href="chat.html">Masuk atau daftar</a>
+      </div>
+      <form id="gForm" class="sticker" novalidate hidden>
+        <p class="as" id="gAs"></p>
         <label for="gText">Pesan</label>
         <textarea id="gText" maxlength="300" rows="2" required placeholder="tulis pesan"></textarea>
         <p class="err" id="gErr" role="alert"></p>
@@ -102,6 +123,11 @@
     </section>
   </div>
 </main>
-<footer class="foot"><p>Karakter Axac. Request dan chat dicek manual oleh admin.</p></footer>
+<footer class="foot">
+  <p>Karakter Axac. Request dan chat dicek manual oleh admin.</p>
+  <details class="credits"><summary>Kredit musik</summary>
+    <p>Lagu: "Carefree", "Cheery Monday", "Happy Happy Game Show", "Pixelland", "Hyperfun", "Monkeys Spinning Monkeys". Kevin MacLeod (<a href="https://incompetech.com" rel="noopener">incompetech.com</a>). Licensed under Creative Commons: By Attribution 4.0 License, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">creativecommons.org/licenses/by/4.0</a>.</p>
+  </details>
+</footer>
 </body>
 </html>
