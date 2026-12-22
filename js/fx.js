@@ -33,7 +33,44 @@
     send: [[880, 0, .05], [1175, .05, .08]],
     ok: [[523, 0, .09], [659, .09, .09], [784, .18, .09], [1047, .27, .22]],
     err: [[247, 0, .12, 'sawtooth'], [175, .12, .22, 'sawtooth']],
+    unban: [[392, 0, .1], [523, .1, .1], [659, .2, .1], [784, .3, .25]],
+    del: [[440, 0, .07, 'triangle'], [330, .07, .07, 'triangle'], [220, .14, .14, 'triangle']],
+    save: [[659, 0, .07], [988, .08, .16]],
+    pw: [[1319, 0, .05], [1175, .06, .05], [1568, .12, .2]],
   };
+  // palu blokir: dentuman rendah + retakan singkat
+  function thud() {
+    if (!sfxOn) return;
+    try {
+      audio(); const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(38, t + .28);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.9, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .4);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + .45);
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), ng = ac.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 1800;
+      ng.gain.setValueAtTime(.6, t); ng.gain.exponentialRampToValueAtTime(.0001, t + .09); s.connect(f); f.connect(ng); ng.connect(bus); s.start(t); s.stop(t + .12);
+    } catch { /* audio tidak tersedia */ }
+  }
+  // klik mouse ala ASMR: tik tipis + dentum kecil, nadanya sedikit acak tiap klik; tekan lebih tajam daripada lepas
+  function asmr(up) {
+    if (!sfxOn) return;
+    try {
+      audio(); const t = ac.currentTime, v = up ? .5 : 1, r = .94 + Math.random() * .12;
+      const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noise; s.playbackRate.value = r; bp.type = 'bandpass'; bp.frequency.value = (up ? 2500 : 3300) * r; bp.Q.value = 1.3;
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.55 * v, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + (up ? .02 : .032));
+      s.connect(bp); bp.connect(g); g.connect(bus); s.start(t); s.stop(t + .05);
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.frequency.setValueAtTime((up ? 150 : 115) * r, t); o.frequency.exponentialRampToValueAtTime(52, t + .045);
+      og.gain.setValueAtTime(.0001, t); og.gain.linearRampToValueAtTime(.38 * v, t + .002); og.gain.exponentialRampToValueAtTime(.0001, t + .055);
+      o.connect(og); og.connect(bus); o.start(t); o.stop(t + .07);
+    } catch { /* audio tidak tersedia */ }
+  }
+  const CLICKABLE = 'a, button, select, summary, label[for], [role=button], input[type=checkbox], input[type=radio]';
+  let downOn = false;
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest(CLICKABLE); downOn = !!b && !b.disabled; if (downOn) asmr(false); }, true);
+  document.addEventListener('pointerup', () => { if (downOn) { downOn = false; asmr(true); } }, true);
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && e.target.closest && e.target.closest('button, a, summary')) asmr(false); }, true);
+  document.addEventListener('keyup', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button, a, summary')) asmr(true); }, true);
   function sfx(n) {
     if (!sfxOn || !SFX[n]) return;
     try { audio(); const t = ac.currentTime; for (const [f, o, d, ty] of SFX[n]) note(ac, bus, f, t + o, d, ty || 'square', .07); } catch { /* audio tidak tersedia */ }
@@ -147,7 +184,6 @@
   // ---------- klik: bunyi + ripple ----------
   document.addEventListener('click', e => {
     const b = e.target.closest('.go, nav a, .tool'); if (!b) return;
-    if (!b.classList.contains('go')) sfx('click');
     if (RM) return;
     const r = b.getBoundingClientRect(), s = document.createElement('span');
     s.className = 'ripple'; s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px';
@@ -169,6 +205,63 @@
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
     document.querySelectorAll('h3, .rules').forEach(el => { el.classList.add('reveal'); io.observe(el); });
   }
-  window.AXAC_FX = { sfx, toast, confetti, _music: { chain, playStep, STEP } };
+  // ---------- animasi layar penuh untuk aksi admin ----------
+  const ANIM = {
+    ban(x, W, H, t) {
+      const s = Math.min(W, H * 1.1), cx = W / 2, cy = H * .56;
+      x.fillStyle = `rgba(140,20,20,${.3 * Math.sin(Math.PI * t)})`; x.fillRect(0, 0, W, H);
+      rrect(x, cx - s * .26, cy, s * .52, s * .14, 10); fillStroke(x, '#8a6a5a', 5);
+      const th = t < .4 ? lerp(0, 1.2, easeOut(t / .4)) : t < .55 ? 1.2 : t < .65 ? lerp(1.2, 0, easeIn(inv(.55, .65, t))) : 0;
+      x.save(); x.translate(cx + s * .3, cy - s * .02); x.rotate(th);
+      x.beginPath(); x.rect(-s * .42, -7, s * .42, 14); x.fillStyle = '#c9a27a'; x.fill(); x.lineWidth = 5; x.strokeStyle = INK; x.stroke();
+      rrect(x, -s * .48, -s * .1, s * .12, s * .2, 8); fillStroke(x, '#5b5560', 5); x.restore();
+      drawAxacPose(x, 'smug', { x: cx - s * .5, y: cy + s * .35, s: s * .5 });
+      if (t > .65) {
+        burst(x, cx - s * .12, cy - s * .02, s * .2 * backOut(inv(.65, .8, t)) + 2, 12, '#ffd23a');
+        text(x, 'BAN!', cx, cy - s * .3, s * .2 * backOut(inv(.62, .82, t)) + 1, '#fff', INK, s * .02);
+      }
+    },
+    unban(x, W, H, t) {
+      const s = Math.min(W, H * 1.1), cx = W / 2, cy = H * .6;
+      drawAxacPose(x, 'senang', { x: cx, y: cy + s * .3, s: s * .5 });
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + t * 2, r = s * (.2 + .22 * easeOut(t)); sparkle(x, cx + Math.cos(a) * r * 1.4, cy - s * .1 + Math.sin(a) * r, 12 + (i % 3) * 6, Math.sin(Math.PI * t)); }
+      text(x, 'DIBUKA', cx, cy - s * .38, s * .12 * backOut(inv(0, .3, t)) + 1, '#fff', INK, s * .014);
+    },
+    del(x, W, H, t) {
+      const s = Math.min(W, H), cx = W / 2, cy = H * .5;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, d = s * .22 * easeOut(t); puff(x, cx + Math.cos(a) * d, cy + Math.sin(a) * d * .7, s * .09 + s * .06 * t, t, '#f3efe6', i + 3, 1 - t); }
+      text(x, 'DIHAPUS', cx, cy, s * .1 * backOut(inv(0, .3, t)) + 1, '#fff', INK, s * .012);
+    },
+    save(x, W, H, t) {
+      const s = Math.min(W, H), cx = W / 2, cy = H * .5, p = easeOut(Math.min(1, t * 1.6));
+      circle(x, cx, cy, s * .16 * backOut(Math.min(1, t * 3))); fillStroke(x, '#3fa35b', s * .012);
+      x.beginPath(); x.moveTo(cx - s * .08, cy); x.lineTo(cx - s * .02, cy + s * .07); x.lineTo(cx + s * .09, cy - s * .06);
+      x.setLineDash([s * .4]); x.lineDashOffset = s * .4 * (1 - p); x.lineWidth = s * .03; x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke(); x.setLineDash([]);
+    },
+    pw(x, W, H, t) {
+      const s = Math.min(W, H * 1.1), cx = W / 2, cy = H * .6;
+      drawAxacPose(x, 'berpikir', { x: cx - s * .15, y: cy + s * .3, s: s * .5 });
+      x.save(); x.translate(cx + s * .22, cy - s * .05); x.rotate(Math.sin(t * 8) * .25);
+      circle(x, 0, 0, s * .07); fillStroke(x, '#ffd23a', s * .012); x.fillStyle = '#ffd23a'; x.fillRect(s * .06, -s * .012, s * .16, s * .024); x.strokeRect(s * .06, -s * .012, s * .16, s * .024);
+      x.fillRect(s * .17, 0, s * .024, s * .05); x.restore();
+      text(x, 'PASSWORD BARU', cx, cy - s * .38, s * .07 * backOut(inv(0, .3, t)) + 1, '#fff', INK, s * .01);
+    },
+  };
+  const DUR = { ban: 1700, unban: 1300, del: 900, save: 900, pw: 1300 };
+  function action(kind, label) {
+    if (label) toast(label, kind === 'ban' || kind === 'del' ? 'err' : '');
+    if (kind === 'ban') setTimeout(thud, DUR.ban * .62); else sfx(kind === 'pw' ? 'pw' : kind);
+    if (RM || !ANIM[kind]) return;
+    const c = $('#fx'), x = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+    const t0 = performance.now(), dur = DUR[kind] || 1000;
+    if (kind === 'ban') setTimeout(() => { document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 480); }, dur * .65);
+    if (kind === 'save') confetti();
+    (function frame(now) {
+      const t = Math.min(1, (now - t0) / dur); x.clearRect(0, 0, c.width, c.height);
+      x.globalAlpha = t > .85 ? 1 - (t - .85) / .15 : 1; ANIM[kind](x, c.width, c.height, t); x.globalAlpha = 1;
+      if (t < 1) requestAnimationFrame(frame); else x.clearRect(0, 0, c.width, c.height);
+    })(t0);
+  }
+  window.AXAC_FX = { action, sfx, toast, confetti, _music: { chain, playStep, STEP } };
   window.addEventListener('pagehide', () => { if (el && !el.paused) ss.set({ i: ti, t: el.currentTime }); });
 })();

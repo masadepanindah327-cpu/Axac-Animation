@@ -74,3 +74,9 @@ grant execute on function admin_thread(text) to anon;
 -- 21 penghuni dari komentar video (bagian 2 = masuk, bagian 3 = menunggu) dimasukkan ke requests.
 -- stamp_owner(): admin boleh mengisi username sendiri (nama dari komentar TikTok); non-admin selalu memakai nama akunnya.
 -- is_reserved_username(): nama peniru admin ikut diblokir termasuk pengganti angka (axac0wn, 4dmin).
+
+-- ===== Tahap 7 (sudah dijalankan): blokir, pengaturan situs, statistik, reset password =====
+-- profiles.banned/banned_reason/banned_at; site_settings (status_text, rilis_text, chat_locked, dibaca publik, diubah admin).
+-- Fungsi admin_ban, admin_unban, admin_reset_password, admin_stats (semua memeriksa is_admin di dalamnya), chat_open().
+-- stamp_owner() menolak akun diblokir; rate_limit() sudah diperbaiki (cek kolom from_admin hanya untuk tabel dm).
+-- Akun yang diblokir juga diberi auth.users.banned_until sehingga tidak bisa masuk dan sesinya dihapus.

@@ -201,3 +201,14 @@ nav a, .go { position: relative; overflow: hidden; }
 .credits a { color: var(--purple); }
 @media (min-width: 640px) { .hero-in { margin-top: .5rem; } }
 nav a { white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  body.shake { animation: shake .46s linear; }
+  @keyframes shake { 20% { translate: -9px 4px; } 40% { translate: 8px -5px; } 60% { translate: -6px 3px; } 80% { translate: 3px -1px; } }
+}
+.pwbox { margin-top: 1rem; }
+.pwbox summary { font-weight: 700; }
+.admact input { min-width: 0; }
+.stat { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; margin: 0; }
+.stat dt { color: var(--muted); } .stat dd { margin: 0; font: 700 1.125rem var(--head); text-align: right; }
+.ban-note { color: #8a1c1c; font-weight: 600; }

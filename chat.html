@@ -14,6 +14,7 @@
 <script src="js/chars.js" defer></script>
 <script src="js/axac.js" defer></script>
 <script src="js/axac_poses.js" defer></script>
+<script src="js/fx.js" defer></script>
 <script src="js/config.js" defer></script>
 <script src="js/chat.js" defer></script>
 </head>
@@ -25,7 +26,15 @@
     <h1>Axac Animation</h1>
   </a>
   <nav aria-label="Menu utama"><a href="index.html">Kembali ke beranda</a></nav>
+  <div class="tools">
+    <button class="tool" id="sfxBtn" type="button" aria-pressed="false">Suara: mati</button>
+    <button class="tool" id="musBtn" type="button" aria-pressed="false">Musik: mati</button>
+    <button class="tool" id="nextBtn" type="button" hidden>Lagu berikutnya</button>
+  </div>
 </header>
+<p class="nowp" id="nowp" role="status" hidden></p>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <main class="layout">
   <aside class="stage" aria-label="Axac">
     <p class="bubble" id="bubble" role="status"></p>
@@ -60,6 +69,8 @@
           <button type="button" class="tool" data-tool="req" aria-pressed="false">Request</button>
           <button type="button" class="tool" data-tool="glob" aria-pressed="false">Chat global</button>
           <button type="button" class="tool" data-tool="mem" aria-pressed="false">Anggota</button>
+          <button type="button" class="tool" data-tool="sum" aria-pressed="false">Ringkasan</button>
+          <button type="button" class="tool" data-tool="ann" aria-pressed="false">Pengumuman</button>
         </div>
         <form id="addForm" class="sticker adm-add" hidden novalidate>
           <h3>Tambah penghuni</h3>
@@ -76,10 +87,31 @@
           <p class="err" id="aErr" role="alert"></p>
           <button class="go" type="submit">Tambah penghuni</button>
         </form>
+        <form id="annForm" class="sticker" hidden novalidate>
+          <h3>Pengumuman di beranda</h3>
+          <label for="nStatus">Teks status (tab Request)</label>
+          <textarea id="nStatus" rows="3" maxlength="400"></textarea>
+          <label for="nRilis">Info rilis <span class="opt">(boleh kosong)</span></label>
+          <input id="nRilis" maxlength="120" placeholder="misal: Rilis Sabtu malam">
+          <label class="check"><input type="checkbox" id="nLock"> Kunci chat global (admin tetap bisa kirim)</label>
+          <p class="err" id="nErr" role="alert"></p>
+          <button class="go" type="submit">Simpan pengumuman</button>
+        </form>
+        <label for="memQ" class="sr">Cari anggota</label>
+        <input id="memQ" type="search" placeholder="cari anggota" autocomplete="off" hidden>
         <ul class="rows adm" id="admList" hidden></ul>
         <p id="memCount" class="state" hidden></p>
         <ul class="inbox" id="inbox"></ul>
       </div>
+      <details class="pwbox">
+        <summary>Ganti password</summary>
+        <form id="pwForm" class="sticker" novalidate>
+          <label for="pw1">Password baru</label>
+          <input id="pw1" type="password" minlength="8" autocomplete="new-password" placeholder="minimal 8 karakter">
+          <p class="err" id="pwErr" role="alert"></p>
+          <button class="go" type="submit">Simpan password</button>
+        </form>
+      </details>
       <div id="conv">
         <h3 id="convTitle">Percakapan dengan admin</h3>
         <ol class="chat" id="list" aria-live="polite"></ol>

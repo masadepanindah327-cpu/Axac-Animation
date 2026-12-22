@@ -1,6 +1,7 @@
 (() => {
   const C = window.AXAC_CONFIG || {};
   const $ = s => document.querySelector(s);
+  const FX = window.AXAC_FX || { sfx() {}, toast() {}, action() {} };
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const say = (t, kind) => { $('#state').textContent = t || ''; };
   const MASCOT = { out: ['lambai', 'Buat akun dulu, lalu chat sama admin.'], user: ['ngetik', 'Tulis pesan lu di bawah.'], admin: ['pede', 'Halo admin. Ada yang perlu dibalas?'], err: ['kaget', 'Waduh, ada yang salah.'], ok: ['senang', 'Berhasil!'] };
@@ -41,7 +42,7 @@
         if (!r.data.session) { err.textContent = 'Akun dibuat, tapi login otomatis gagal. Coba masuk dengan username dan password tadi.'; return; }
       } else {
         const r = await sb.auth.signInWithPassword({ email: emailOf(u), password: p });
-        if (r.error) { err.textContent = 'Username atau password salah.'; return; }
+        if (r.error) { err.textContent = /ban/i.test(r.error.message || '') ? 'Akun ini diblokir oleh admin.' : 'Username atau password salah.'; return; }
       }
       $('#p').value = ''; await start();
     } catch (x) {
@@ -55,9 +56,11 @@
     say('Memuat.');
     const { data: { user } } = await sb.auth.getUser();
     if (!user) { say(''); show('auth'); return mascot('out'); }
-    const r = await sb.from('profiles').select('username,is_admin,role').eq('id', user.id).limit(1);
+    const r = await sb.from('profiles').select('username,is_admin,role,banned').eq('id', user.id).limit(1);
     if (r.error || !r.data.length) { say('Profil tidak ditemukan. Keluar lalu masuk lagi.'); return mascot('err'); }
-    me = { id: user.id, ...r.data[0] }; say(''); show('room');
+    me = { id: user.id, ...r.data[0] };
+    if (me.banned) { await sb.auth.signOut(); me = null; show('auth'); say('Akun ini diblokir oleh admin.'); return mascot('err'); }
+    say(''); show('room');
     $('#who').textContent = `Masuk sebagai @${me.username} (${me.role})`;
     $('#adminPane').hidden = !me.is_admin;
     target = me.is_admin ? null : me.id;
@@ -68,7 +71,7 @@
   }
   async function refresh() {
     if (!me) return;
-    if (me.is_admin && tool !== 'inbox') return loadTool();
+    if (me.is_admin && tool !== 'inbox') return;
     if (me.is_admin) {
       const r = await sb.rpc('admin_inbox');
       if (!r.error) {
@@ -101,8 +104,8 @@
     tool = t;
     document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
     const inbox = t === 'inbox';
-    $('#inbox').hidden = !inbox; $('#conv').hidden = !inbox; $('#addForm').hidden = t !== 'req'; $('#admList').hidden = inbox; $('#memCount').hidden = t !== 'mem';
-    $('#admList').replaceChildren(); say(''); if (me && me.is_admin) refresh();
+    $('#inbox').hidden = !inbox; $('#conv').hidden = !inbox; $('#addForm').hidden = t !== 'req'; $('#annForm').hidden = t !== 'ann'; $('#memQ').hidden = t !== 'mem'; $('#admList').hidden = inbox; $('#memCount').hidden = t !== 'mem';
+    $('#admList').replaceChildren(); say(''); if (me && me.is_admin) (inbox ? refresh() : loadTool());
   }
   document.querySelectorAll('[data-tool]').forEach(b => { b.onclick = () => setTool(b.dataset.tool); });
   // tombol hapus dua langkah: klik pertama minta konfirmasi, klik kedua menghapus
@@ -123,7 +126,7 @@
     const r = await sb.from('requests').insert({ username, char_name: $('#aC').value.trim() || null, wish, status: $('#aS').value, video: $('#aV').value.trim() || null });
     btn.disabled = false; btn.classList.remove('busy');
     if (r.error) { err.textContent = 'Gagal menambah penghuni. Coba lagi sebentar.'; return; }
-    e.target.reset(); say('Penghuni @' + username + ' ditambahkan.'); loadTool();
+    e.target.reset(); FX.action('save', 'Penghuni @' + username + ' ditambahkan.'); loadTool();
   });
   async function loadTool() {
     const list = $('#admList'); say('Memuat.');
@@ -138,8 +141,8 @@
         for (const [v, t] of [['menunggu', 'Menunggu dicek'], ['masuk', 'Masuk video'], ['ditunda', 'Ditunda']]) { const o = el('option', '', t); o.value = v; o.selected = x.status === v; sel.append(o); }
         const vid = el('input'); vid.value = x.video || ''; vid.placeholder = 'video, misal Bagian 4'; vid.maxLength = 40; vid.setAttribute('aria-label', 'Video untuk @' + x.username);
         const save = el('button', 'tool', 'Simpan'); save.type = 'button';
-        save.onclick = async () => { save.disabled = true; const u = await sb.from('requests').update({ status: sel.value, video: vid.value.trim() || null }).eq('id', x.id); save.disabled = false; say(u.error ? 'Gagal menyimpan.' : 'Tersimpan untuk @' + x.username + '.'); };
-        const row = el('div', 'admact'); row.append(sel, vid, save, twoStep('Hapus', async () => { const d = await sb.from('requests').delete().eq('id', x.id); d.error ? say('Gagal menghapus.') : loadTool(); }));
+        save.onclick = async () => { save.disabled = true; const u = await sb.from('requests').update({ status: sel.value, video: vid.value.trim() || null }).eq('id', x.id); save.disabled = false; if (u.error) say('Gagal menyimpan.'); else FX.action('save', 'Tersimpan untuk @' + x.username + '.'); };
+        const row = el('div', 'admact'); row.append(sel, vid, save, twoStep('Hapus', async () => { const d = await sb.from('requests').delete().eq('id', x.id); if (d.error) say('Gagal menghapus.'); else { FX.action('del', 'Request dihapus.'); loadTool(); } }));
         li.append(row); return li;
       }));
     } else if (tool === 'glob') {
@@ -148,16 +151,73 @@
       say(r.data.length ? '' : 'Chat global masih kosong.');
       list.replaceChildren(...r.data.map(x => {
         const li = el('li', 'admrow'), top = el('p', 'top2'); top.append(el('b', '', x.name + (x.is_admin ? ' (admin)' : '')), el('span', 'who', fmt(x.created_at)));
-        li.append(top, el('p', '', x.body), twoStep('Hapus', async () => { const d = await sb.from('messages').delete().eq('id', x.id); d.error ? say('Gagal menghapus.') : loadTool(); })); return li;
+        li.append(top, el('p', '', x.body), twoStep('Hapus', async () => { const d = await sb.from('messages').delete().eq('id', x.id); if (d.error) say('Gagal menghapus.'); else { FX.action('del', 'Pesan dihapus.'); loadTool(); } })); return li;
       }));
     } else if (tool === 'mem') {
-      const r = await sb.from('profiles').select('username,role,created_at').order('created_at', { ascending: false }).limit(200);
+      const r = await sb.from('profiles').select('id,username,role,created_at,banned,banned_reason').order('created_at', { ascending: false }).limit(200);
       if (r.error) return say('Gagal memuat anggota.');
-      const adm = r.data.filter(x => x.role === 'admin').length; say('');
-      $('#memCount').textContent = `${r.data.length} akun: ${adm} admin, ${r.data.length - adm} member.`; $('#memCount').hidden = false;
-      list.replaceChildren(...r.data.map(x => { const li = el('li', 'admrow'), p = el('p', 'top2'); p.append(el('b', '', '@' + x.username), el('span', 'st', x.role), el('span', 'who', 'daftar ' + stamp(x.created_at))); li.append(p); return li; }));
+      memCache = r.data; say(''); renderMembers();
+    } else if (tool === 'sum') {
+      const r = await sb.rpc('admin_stats');
+      if (r.error) return say('Gagal memuat ringkasan.');
+      say(''); const d = r.data, dl = el('dl', 'stat');
+      for (const [k, v] of [['Anggota', d.anggota], ['Admin', d.admin], ['Diblokir', d.diblokir], ['Request menunggu', d.req_menunggu], ['Request masuk video', d.req_masuk], ['Request ditunda', d.req_ditunda], ['Chat global 24 jam', d.chat_24_jam], ['Percakapan perlu dibalas', d.perlu_dibalas]]) { dl.append(el('dt', '', k), el('dd', '', v)); }
+      list.replaceChildren(el('li', 'admrow')); list.firstChild.append(dl);
+    } else if (tool === 'ann') {
+      const r = await sb.from('site_settings').select('key,value');
+      if (r.error) return say('Gagal memuat pengumuman.');
+      say(''); const m = Object.fromEntries(r.data.map(x => [x.key, x.value]));
+      $('#nStatus').value = m.status_text || ''; $('#nRilis').value = m.rilis_text || ''; $('#nLock').checked = m.chat_locked === 'true';
     }
   }
+  let memCache = [];
+  function renderMembers() {
+    const q = $('#memQ').value.trim().toLowerCase(), rows = memCache.filter(x => !q || x.username.includes(q));
+    const adm = memCache.filter(x => x.role === 'admin').length, ban = memCache.filter(x => x.banned).length;
+    $('#memCount').textContent = `${memCache.length} akun: ${adm} admin, ${memCache.length - adm - ban} member, ${ban} diblokir.`; $('#memCount').hidden = false;
+    $('#admList').replaceChildren(...rows.map(x => {
+      const li = el('li', 'admrow'), p = el('p', 'top2');
+      p.append(el('b', '', '@' + x.username), el('span', 'st', x.banned ? 'diblokir' : x.role), el('span', 'who', 'daftar ' + stamp(x.created_at)));
+      li.append(p);
+      if (x.banned && x.banned_reason) li.append(el('p', 'ban-note', 'Alasan: ' + x.banned_reason));
+      if (x.role === 'member') {
+        const row = el('div', 'admact');
+        if (x.banned) {
+          const un = el('button', 'tool', 'Buka blokir'); un.type = 'button';
+          un.onclick = async () => { un.disabled = true; const u = await sb.rpc('admin_unban', { target: x.id }); if (u.error) { say('Gagal membuka blokir.'); un.disabled = false; } else { FX.action('unban', '@' + x.username + ' dibuka blokirnya.'); setTimeout(loadTool, 1100); } };
+          row.append(un);
+        } else {
+          const why = el('input'); why.placeholder = 'alasan blokir (boleh kosong)'; why.maxLength = 200; why.setAttribute('aria-label', 'Alasan blokir @' + x.username);
+          row.append(why, twoStep('Blokir', async () => { const b = await sb.rpc('admin_ban', { target: x.id, reason: why.value.trim() || null }); if (b.error) say('Gagal memblokir.'); else { FX.action('ban', '@' + x.username + ' diblokir.'); setTimeout(loadTool, 1800); } }));
+        }
+        const pw = el('input'); pw.placeholder = 'password baru (min 8)'; pw.maxLength = 72; pw.setAttribute('aria-label', 'Password baru @' + x.username);
+        const rp = el('button', 'tool', 'Reset password'); rp.type = 'button';
+        rp.onclick = async () => {
+          if (pw.value.length < 8) return say('Password baru minimal 8 karakter.');
+          rp.disabled = true; const u = await sb.rpc('admin_reset_password', { target: x.id, new_password: pw.value }); rp.disabled = false;
+          if (u.error) say('Gagal mereset password.'); else { FX.action('pw', 'Password @' + x.username + ' direset. Kasih tahu orangnya.'); pw.value = ''; }
+        };
+        row.append(pw, rp); li.append(row);
+      }
+      return li;
+    }));
+  }
+  $('#memQ').addEventListener('input', renderMembers);
+  $('#annForm').addEventListener('submit', async e => {
+    e.preventDefault(); const err = $('#nErr'); err.textContent = '';
+    const btn = e.submitter; btn.disabled = true; btn.classList.add('busy');
+    const r = await sb.from('site_settings').upsert([{ key: 'status_text', value: $('#nStatus').value.trim() }, { key: 'rilis_text', value: $('#nRilis').value.trim() }, { key: 'chat_locked', value: String($('#nLock').checked) }], { onConflict: 'key' });
+    btn.disabled = false; btn.classList.remove('busy');
+    if (r.error) { err.textContent = 'Gagal menyimpan pengumuman.'; return; }
+    FX.action('save', $('#nLock').checked ? 'Tersimpan. Chat global terkunci.' : 'Pengumuman tersimpan.');
+  });
+  $('#pwForm').addEventListener('submit', async e => {
+    e.preventDefault(); const err = $('#pwErr'); err.textContent = '';
+    if ($('#pw1').value.length < 8) { err.textContent = 'Password minimal 8 karakter.'; return $('#pw1').focus(); }
+    const r = await sb.auth.updateUser({ password: $('#pw1').value });
+    if (r.error) { err.textContent = 'Gagal mengganti password. Coba masuk ulang lalu ulangi.'; return; }
+    $('#pw1').value = ''; FX.action('pw', 'Password berhasil diganti.');
+  });
   $('#sendForm').addEventListener('submit', async e => {
     e.preventDefault(); const err = $('#sErr'); err.textContent = '';
     const body = $('#msg').value.trim(); if (!body) { err.textContent = 'Pesannya masih kosong.'; return $('#msg').focus(); }

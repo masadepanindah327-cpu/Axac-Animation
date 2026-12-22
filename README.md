@@ -20,8 +20,11 @@ Web statis (HTML, CSS, JS biasa) tanpa proses build. Halaman: `index.html` (Requ
 - **Inbox**: lihat penonton yang chat, balas.
 - **Request**: ubah status (menunggu, masuk, ditunda), isi video, hapus. Ada form **Tambah penghuni** untuk memasukkan nama dari komentar TikTok yang belum punya akun.
 - **Chat global**: hapus pesan.
-- **Anggota**: jumlah akun, admin, member.
-- Teks status di tab Request: `statusText` dan `rilisText` di `js/config.js`.
+- **Anggota**: cari akun, **Blokir** (dengan alasan, dua langkah), **Buka blokir**, **Reset password** (lu kasih password baru ke orangnya). Admin tidak bisa diblokir dari sini.
+- **Ringkasan**: jumlah anggota, request per status, chat 24 jam, percakapan yang perlu dibalas.
+- **Pengumuman**: ubah teks status dan info rilis di beranda tanpa deploy ulang, dan **kunci chat global** saat ramai.
+- Tiap aksi punya animasi dan suara sendiri (blokir: palu dan getar layar). Member bisa ganti password sendiri lewat **Ganti password**.
+- Teks status di beranda sekarang dibaca dari database (tab **Pengumuman**); `statusText` di `js/config.js` hanya cadangan.
 
 ## Perumahan di beranda
 
@@ -42,7 +45,7 @@ Canvas di bagian atas beranda (`js/scene.js`) menggambar satu rumah untuk tiap p
 ## Karakter, suara, animasi
 
 - Axac digambar dari kode lewat engine canvas (`js/lib.js`, `js/chars.js`, `js/axac.js`, `js/axac_poses.js`), tanpa file gambar. Pose baru ditambah di `js/axac_poses.js`.
-- Efek suara dan musik loop disintesis di browser (`js/fx.js`), default mati; pengunjung menyalakannya lewat tombol di header.
+- Efek suara disintesis di browser (`js/fx.js`), termasuk klik mouse ala ASMR (tekan dan lepas beda bunyi, nada sedikit acak). Default mati; pengunjung menyalakannya lewat tombol **Suara** di header.
 - Animasi mati otomatis di perangkat yang memakai "kurangi gerakan".
 
 ## Database

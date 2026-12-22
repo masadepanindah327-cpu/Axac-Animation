@@ -34,13 +34,28 @@
     const { data: { session } } = await sb.auth.getSession();
     me = null;
     if (session) {
-      const r = await sb.from('profiles').select('username,role').eq('id', session.user.id).limit(1);
+      const r = await sb.from('profiles').select('username,role,banned').eq('id', session.user.id).limit(1);
       if (r.data && r.data[0]) me = { id: session.user.id, ...r.data[0] };
+      if (me && me.banned) { me = null; await sb.auth.signOut(); FX.toast('Akun ini diblokir oleh admin.', 'err'); }
     }
     const on = !!me;
     for (const [form, gate] of [['#reqForm', '#rGate'], ['#gForm', '#gGate']]) { $(form).hidden = !on; $(gate).hidden = on; }
     $('#acct').textContent = on ? '@' + me.username : 'Masuk / Daftar';
     $('#rAs').textContent = $('#gAs').textContent = on ? 'Kirim sebagai @' + me.username : '';
+    applyLock();
+  }
+  // pengaturan dari admin (teks status, kunci chat) dibaca dari database
+  let locked = false;
+  function applyLock() {
+    const closed = locked && !(me && me.role === 'admin');
+    $('#gLock').hidden = !locked; $('#gText').disabled = closed; $('#gForm button').disabled = closed;
+  }
+  async function loadSettings() {
+    const r = await sb.from('site_settings').select('key,value');
+    if (r.error) return;
+    const m = Object.fromEntries(r.data.map(x => [x.key, x.value]));
+    $('#now').textContent = [m.status_text, m.rilis_text].filter(Boolean).join(' ');
+    locked = m.chat_locked === 'true'; applyLock();
   }
   sb.auth.onAuthStateChange(() => { setTimeout(loadMe, 0); });
 
@@ -149,5 +164,5 @@
 
   // ---------- mulai ----------
   $('#now').textContent = [C.statusText, C.rilisText].filter(Boolean).join(' ');
-  loadMe().then(route);
+  loadMe().then(route); loadSettings();
 })();
