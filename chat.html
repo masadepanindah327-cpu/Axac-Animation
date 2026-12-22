@@ -61,6 +61,21 @@
           <button type="button" class="tool" data-tool="glob" aria-pressed="false">Chat global</button>
           <button type="button" class="tool" data-tool="mem" aria-pressed="false">Anggota</button>
         </div>
+        <form id="addForm" class="sticker adm-add" hidden novalidate>
+          <h3>Tambah penghuni</h3>
+          <label for="aU">Nama dari komentar TikTok</label>
+          <input id="aU" maxlength="40" autocomplete="off" required placeholder="persis seperti di komentar">
+          <label for="aC">Nama karakter <span class="opt">(boleh kosong)</span></label>
+          <input id="aC" maxlength="40" autocomplete="off">
+          <label for="aW">Permintaan</label>
+          <input id="aW" maxlength="140" autocomplete="off" required placeholder="contoh: jadi dokter, rumah ada kolam">
+          <label for="aS">Status</label>
+          <select id="aS"><option value="menunggu">Menunggu dicek</option><option value="masuk">Masuk video</option><option value="ditunda">Ditunda</option></select>
+          <label for="aV">Video <span class="opt">(boleh kosong)</span></label>
+          <input id="aV" maxlength="40" autocomplete="off" placeholder="misal: Bagian 3">
+          <p class="err" id="aErr" role="alert"></p>
+          <button class="go" type="submit">Tambah penghuni</button>
+        </form>
         <ul class="rows adm" id="admList" hidden></ul>
         <p id="memCount" class="state" hidden></p>
         <ul class="inbox" id="inbox"></ul>

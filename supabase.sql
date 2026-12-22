@@ -69,3 +69,8 @@ grant execute on function admin_thread(text) to anon;
 -- ===== Tahap 5 (sudah dijalankan): batas kirim dan kunci fungsi =====
 -- rate_limit() + trigger zz_rate_requests/zz_rate_messages/zz_rate_dm (admin dikecualikan).
 -- EXECUTE is_admin() dicabut dari anon; rls_auto_enable() dikunci dari anon dan authenticated.
+
+-- ===== Tahap 6 (sudah dijalankan): isi awal penghuni, tambah penghuni oleh admin, anti peniru =====
+-- 21 penghuni dari komentar video (bagian 2 = masuk, bagian 3 = menunggu) dimasukkan ke requests.
+-- stamp_owner(): admin boleh mengisi username sendiri (nama dari komentar TikTok); non-admin selalu memakai nama akunnya.
+-- is_reserved_username(): nama peniru admin ikut diblokir termasuk pengganti angka (axac0wn, 4dmin).

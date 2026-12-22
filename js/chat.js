@@ -101,7 +101,7 @@
     tool = t;
     document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
     const inbox = t === 'inbox';
-    $('#inbox').hidden = !inbox; $('#conv').hidden = !inbox; $('#admList').hidden = inbox; $('#memCount').hidden = t !== 'mem';
+    $('#inbox').hidden = !inbox; $('#conv').hidden = !inbox; $('#addForm').hidden = t !== 'req'; $('#admList').hidden = inbox; $('#memCount').hidden = t !== 'mem';
     $('#admList').replaceChildren(); say(''); if (me && me.is_admin) refresh();
   }
   document.querySelectorAll('[data-tool]').forEach(b => { b.onclick = () => setTool(b.dataset.tool); });
@@ -114,6 +114,17 @@
     };
     return b;
   }
+  $('#addForm').addEventListener('submit', async e => {
+    e.preventDefault(); const err = $('#aErr'); err.textContent = '';
+    const username = $('#aU').value.trim(), wish = $('#aW').value.trim();
+    if (!username) { err.textContent = 'Isi nama dari komentar dulu.'; return $('#aU').focus(); }
+    if (!wish) { err.textContent = 'Isi permintaannya, misalnya "aku ikut".'; return $('#aW').focus(); }
+    const btn = e.submitter; btn.disabled = true; btn.classList.add('busy');
+    const r = await sb.from('requests').insert({ username, char_name: $('#aC').value.trim() || null, wish, status: $('#aS').value, video: $('#aV').value.trim() || null });
+    btn.disabled = false; btn.classList.remove('busy');
+    if (r.error) { err.textContent = 'Gagal menambah penghuni. Coba lagi sebentar.'; return; }
+    e.target.reset(); say('Penghuni @' + username + ' ditambahkan.'); loadTool();
+  });
   async function loadTool() {
     const list = $('#admList'); say('Memuat.');
     if (tool === 'req') {

@@ -18,7 +18,7 @@ Web statis (HTML, CSS, JS biasa) tanpa proses build. Halaman: `index.html` (Requ
 ## Alat admin (login sebagai admin di `/chat.html`)
 
 - **Inbox**: lihat penonton yang chat, balas.
-- **Request**: ubah status (menunggu, masuk, ditunda), isi video, hapus.
+- **Request**: ubah status (menunggu, masuk, ditunda), isi video, hapus. Ada form **Tambah penghuni** untuk memasukkan nama dari komentar TikTok yang belum punya akun.
 - **Chat global**: hapus pesan.
 - **Anggota**: jumlah akun, admin, member.
 - Teks status di tab Request: `statusText` dan `rilisText` di `js/config.js`.

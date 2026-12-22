@@ -189,7 +189,8 @@ nav a, .go { position: relative; overflow: hidden; }
 .kicker { flex-basis: 100%; margin: 0; font: 700 .8125rem var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--purple); }
 .hero h2 { margin: 0; }
 #sceneCount { margin: 0; font-weight: 600; }
-#scene { display: block; width: 100%; aspect-ratio: 1200 / 340; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(#a9dcf7, #dff2fa 62%, #f6f1e6); box-shadow: 6px 6px 0 var(--ink); touch-action: pan-y; }
+.scene-wrap { overflow-x: auto; overscroll-behavior-x: contain; border: 3px solid var(--ink); border-radius: 16px; background: linear-gradient(#a9dcf7, #dff2fa 62%, #f6f1e6); box-shadow: 6px 6px 0 var(--ink); margin-right: 6px; scrollbar-width: thin; }
+#scene { display: block; width: 100%; min-width: 880px; aspect-ratio: 1400 / 340; }
 .tip { position: absolute; z-index: 5; margin: 0; padding: .35rem .6rem; max-width: 16rem; translate: -50% -100%; background: var(--ink); color: var(--cream); border-radius: 6px; font-size: .875rem; font-weight: 600; pointer-events: none; }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; margin: .9rem 0 0; padding: 0; }
 .chips li { padding: .15rem .6rem; border: 2px solid var(--ink); border-radius: 6px; background: #fff; font-weight: 600; font-size: .875rem; }
